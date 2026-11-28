@@ -88,7 +88,7 @@ Arduino Uno + 3 einzelne MCP2515-Module (Quarz 8 MHz). Versorgung: Zündung → 
 | 8 | schwarz | D8 | Taster 4: Fahrstil |
 | 9 | grau | D9 | Taster 1: AUS |
 | 10 | blau | D2 | frei (Reserve) |
-| 11 | lila | A2 | frei (Reserve) |
+| 11 | lila | **A2** | Tempo-Ausgang → NPN-Transistor → Tempo-Eingang EJ22-Motorsteuergerät |
 | 12 | gelb | A5 | frei (Reserve) |
 
 - Taster und Kupplung schalten **gegen Masse** (interner Pullup, LOW = gedrückt). Die Masse kommt vom Kabelbaum.
@@ -117,6 +117,7 @@ Achtung: Bei CAN1 ist die Reihenfolge umgekehrt (erst L, dann H).
 | Sensor | Anschluss |
 |---|---|
 | Hall-Geschwindigkeitssensor (speedpuls.de) | +5 V (Strom-Stecker D), Masse (Strom-Stecker B), Signal → D3 |
+| EJ22-Motorsteuergerät, Tempo-Eingang | A2 → 1 kΩ → Basis NPN (BC547), Emitter → Masse, Kollektor → EJ22. Die MAIN rechnet das Hall-Signal auf die Impulszahl des EJ22 um (`EJ22_METER_PRO_IMPULS`). |
 
 ### GAS-ECU
 Arduino Uno + CAN-Shield Elecfreaks (MCP2515, 16 MHz, CS D10) + Motor-Shield Cytron 10A.

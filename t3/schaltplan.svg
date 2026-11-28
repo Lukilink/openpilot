@@ -65,7 +65,7 @@
 <text x="50" y="477" font-size="13" text-anchor="start" fill="#222" font-weight="600">Blinker LINKS *</text>
 <polyline points="230,472 470,472" fill="none" stroke="#666" stroke-width="2"/>
 <text x="300" y="467" font-size="12" text-anchor="start" fill="#333" font-weight="400">12-pol 5 → D5</text>
-<rect x="40" y="514" width="190" height="74" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
+<rect x="40" y="514" width="190" height="64" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="50" y="534" font-size="13" text-anchor="start" fill="#222" font-weight="600">Hall-Geschw.-Sensor</text>
 <text x="50" y="552" font-size="11" text-anchor="start" fill="#555" font-weight="400">(speedpuls.de)</text>
 <polyline points="230,528 470,528" fill="none" stroke="#666" stroke-width="2"/>
@@ -74,12 +74,17 @@
 <text x="300" y="543" font-size="12" text-anchor="start" fill="#222" font-weight="400">+5 V (Strom-Stecker D)</text>
 <polyline points="230,568 290,568" fill="none" stroke="#111" stroke-width="2"/>
 <text x="296" y="572" font-size="12" text-anchor="start" fill="#222" font-weight="400">Masse (Strom-Stecker B)</text>
-<text x="40" y="656" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">Taster/Kupplung schalten gegen Masse (Kabelbaum), interner Pullup.</text>
-<text x="40" y="640" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">* Blinker: 12 V der Lampe über Anpassung auf 5 V (HIGH = an).</text>
+<rect x="40" y="586" width="190" height="40" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
+<text x="50" y="604" font-size="13" text-anchor="start" fill="#222" font-weight="600">EJ22-Motorsteuergerät</text>
+<text x="50" y="620" font-size="11" text-anchor="start" fill="#555" font-weight="400">Tempo-Eingang</text>
+<polyline points="230,606 470,606" fill="none" stroke="#666" stroke-width="2"/>
+<text x="250" y="601" font-size="12" text-anchor="start" fill="#222" font-weight="400">12-pol 11 ← A2 über NPN (Tempo neu)</text>
+<text x="40" y="660" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">Taster/Kupplung schalten gegen Masse (Kabelbaum), interner Pullup.</text>
+<text x="40" y="646" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">* Blinker: 12 V der Lampe über Anpassung auf 5 V (HIGH = an).</text>
 <rect x="470" y="110" width="560" height="620" rx="8" fill="#eef4fb" stroke="#1565c0" stroke-width="3"/>
 <text x="480" y="132" font-size="17" font-weight="700" fill="#111">MAIN-ECU kombiniert (MAIN + DSU/CAM)</text>
 <text x="480" y="152" font-size="12" text-anchor="start" fill="#444" font-weight="400">Sketch: ECU/MAIN_KOMBI/MAIN_KOMBI.ino</text>
-<rect x="490" y="170" width="200" height="430" rx="8" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
+<rect x="490" y="170" width="200" height="446" rx="8" fill="#fff" stroke="#2e7d32" stroke-width="2"/>
 <text x="500" y="192" font-size="14" font-weight="700" fill="#111">Arduino Uno R3</text>
 <circle cx="500" cy="214" r="3.5" fill="#222"/>
 <text x="508" y="218" font-size="12" text-anchor="start" fill="#222" font-weight="400">D3  Hall</text>
@@ -116,7 +121,9 @@
 <circle cx="500" cy="550" r="3.5" fill="#222"/>
 <text x="508" y="554" font-size="12" text-anchor="start" fill="#222" font-weight="400">GND  Masse</text>
 <circle cx="500" cy="571" r="3.5" fill="#222"/>
-<text x="508" y="575" font-size="12" text-anchor="start" fill="#222" font-weight="400">D2 A2 A3 A5  frei</text>
+<text x="508" y="575" font-size="12" text-anchor="start" fill="#222" font-weight="400">A2  → EJ22 Tempo</text>
+<circle cx="500" cy="592" r="3.5" fill="#222"/>
+<text x="508" y="596" font-size="12" text-anchor="start" fill="#222" font-weight="400">D2 A3 A5  frei</text>
 <rect x="730" y="170" width="270" height="78" rx="8" fill="#fff" stroke="#1565c0" stroke-width="2.5"/>
 <text x="740" y="190" font-size="13" text-anchor="start" fill="#1565c0" font-weight="700">Modul A – Bus 0 (Fahrzeug)</text>
 <text x="740" y="210" font-size="11.5" text-anchor="start" fill="#222" font-weight="400">MCP2515 + TJA1050, Quarz 8 MHz</text>
