@@ -174,10 +174,9 @@
 <text x="1105" y="218" font-size="11.5" text-anchor="start" fill="#222" font-weight="400">Cytron 10A (Kanal M + Kanal S)</text>
 <text x="1095" y="245" font-size="12" text-anchor="start" fill="#222" font-weight="400">D8 DIR / D9 PWM → Kanal M (Motor)</text>
 <text x="1095" y="264" font-size="12" text-anchor="start" fill="#222" font-weight="400">D7 DIR / D6 PWM → Kanal S (Magnet)</text>
-<text x="1095" y="283" font-size="12" text-anchor="start" fill="#222" font-weight="400">A3 ← Drosselklappen-Poti</text>
-<text x="1095" y="302" font-size="12" text-anchor="start" fill="#222" font-weight="400">D3 ← Gaspedal-Schalter (gegen Masse)</text>
-<text x="1095" y="321" font-size="12" text-anchor="start" fill="#222" font-weight="400">Sendet 0x2C1 · Diagnose 0x5F1/0x5F5</text>
-<text x="1095" y="340" font-size="12" text-anchor="start" fill="#222" font-weight="400">120 Ω: an (Bus-Ende)</text>
+<text x="1095" y="283" font-size="12" text-anchor="start" fill="#222" font-weight="400">A3 ← Drosselklappen-Poti (Fahrer-Gas über Poti)</text>
+<text x="1095" y="302" font-size="12" text-anchor="start" fill="#222" font-weight="400">Sendet 0x2C1 · Diagnose 0x5F1/0x5F5</text>
+<text x="1095" y="321" font-size="12" text-anchor="start" fill="#222" font-weight="400">120 Ω: an (Bus-Ende)</text>
 <rect x="1480" y="150" width="250" height="50" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="1490" y="170" font-size="13" text-anchor="start" fill="#222" font-weight="600">Tempomat-Aktuator: Motor</text>
 <text x="1490" y="188" font-size="11.5" text-anchor="start" fill="#444" font-weight="400">LEISTUNG 3/4 · Kanal M</text>
@@ -190,10 +189,6 @@
 <text x="1490" y="302" font-size="13" text-anchor="start" fill="#222" font-weight="600">Drosselklappen-Poti</text>
 <text x="1490" y="320" font-size="11.5" text-anchor="start" fill="#444" font-weight="400">SENSOR: 5V / GND / A3</text>
 <polyline points="1410,307 1480,307" fill="none" stroke="#666" stroke-width="2.5"/>
-<rect x="1480" y="348" width="250" height="50" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
-<text x="1490" y="368" font-size="13" text-anchor="start" fill="#222" font-weight="600">Gaspedal-Schalter</text>
-<text x="1490" y="386" font-size="11.5" text-anchor="start" fill="#444" font-weight="400">SCHALTER: D3 / GND</text>
-<polyline points="1410,373 1480,373" fill="none" stroke="#666" stroke-width="2.5"/>
 <rect x="1080" y="440" width="330" height="300" rx="8" fill="#f1f8e9" stroke="#2e7d32" stroke-width="3"/>
 <text x="1090" y="462" font-size="17" font-weight="700" fill="#111">BRAKE-ECU</text>
 <text x="1090" y="482" font-size="12" text-anchor="start" fill="#444" font-weight="400">Sketch: ECU/BRAKE/BRAKE.ino</text>

@@ -40,7 +40,7 @@ Die Arduino-Programme liegen getrennt im Projektordner (`ECU/MAIN_KOMBI`, `ECU/G
 | 4 | Fahrstil wechseln | Fahrstil wechseln |
 
 - Taster 1 schaltet openpilot **nur aus, nie ein**.
-- **Einschalten** geht ab **30 km/h** (`MIN_EINSCHALT_KMH` in der MAIN-ECU). Der kleinste Set-Speed ist **15 km/h** (`SET_SPEED_MIN_KMH`).
+- **Einschalten** geht ab **15 km/h** (`MIN_EINSCHALT_KMH` in der MAIN-ECU). Der kleinste Set-Speed ist **15 km/h** (`SET_SPEED_MIN_KMH`).
 - openpilot geht aus bei: Taster 1, Bremse, Kupplung, Fehler einer ECU.
 - **Gas geben** pausiert nur Gas/Bremse von openpilot. Die Lenkung bleibt an.
 - **Fahrstil** (Taster 4): entspannt, normal oder sportlich („Driving Personality“). Bestimmt vor allem den Abstand zum Vordermann und wie zügig beschleunigt wird. Der 3X zeigt den neuen Stil kurz als Meldung an. Dauerhaft sichtbar unter *Einstellungen → Toggles → Driving Personality*.
@@ -129,7 +129,8 @@ Arduino Uno + CAN-Shield Elecfreaks (MCP2515, 16 MHz, CS D10) + Motor-Shield Cyt
 | | 3 / 4 | Kanal M (DIR D8, PWM D9) | Tempomat-Aktuator **Motor** |
 | | 5 / 6 | Kanal S (DIR D7, PWM D6) | Aktuator **Magnetkupplung** |
 | SENSOR 3-pol | 1 / 2 / 3 | 5V / GND / **A3** | Drosselklappen-Poti |
-| SCHALTER 2-pol | 1 / 2 | **D3** / GND | Gaspedal-Schalter (gegen Masse) |
+
+Es gibt **keinen Gaspedal-Schalter**. Die GAS-ECU weiß, wie weit openpilot die Klappe öffnen will. Steht die Klappe (Poti) deutlich weiter offen, tritt der Fahrer selbst aufs Gas: die ECU meldet das auf 0x2C1, openpilot pausiert Gas und Bremse, die BRAKE-ECU löst die Bremse.
 
 ### BRAKE-ECU
 Arduino Uno + CAN-Shield Elecfreaks (MCP2515, 16 MHz, CS D10) + Motor-Shield Cytron 10A.
