@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1320" width="1800" height="1320" font-family="Helvetica, Arial, sans-serif">
 <defs><marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#555"/></marker></defs>
 <rect width="1800" height="1320" fill="#ffffff"/>
-<text x="30" y="42" font-size="26" text-anchor="start" fill="#222" font-weight="700">VW T3 openpilot – Verdrahtungsplan (Stand 28.11.2026)</text>
+<text x="30" y="42" font-size="26" text-anchor="start" fill="#222" font-weight="700">VW T3 openpilot – Verdrahtungsplan (Stand 29.11.2026)</text>
 <text x="30" y="68" font-size="14" text-anchor="start" fill="#444" font-weight="400">3 Arduino-ECUs (MAIN kombiniert, GAS, BRAKE) · comma 3X mit Developer Harness · Toyota EPS, Lenkwinkelsensor und Radar · alle CAN-Busse 500 kbit/s</text>
 <text x="1770" y="42" font-size="14" text-anchor="end" fill="#d32f2f" font-weight="700">NICHT AUF ÖFFENTLICHEN STRASSEN</text>
 <polyline points="760,86 786,86" fill="none" stroke="#d32f2f" stroke-width="2.5"/>
@@ -70,15 +70,13 @@
 <text x="50" y="552" font-size="11" text-anchor="start" fill="#555" font-weight="400">(speedpuls.de)</text>
 <polyline points="230,528 470,528" fill="none" stroke="#666" stroke-width="2"/>
 <text x="300" y="523" font-size="12" text-anchor="start" fill="#222" font-weight="400">12-pol 3 → D3 (Interrupt)</text>
-<polyline points="230,548 470,548" fill="none" stroke="#ef6c00" stroke-width="2"/>
-<text x="300" y="543" font-size="12" text-anchor="start" fill="#222" font-weight="400">+5 V (Strom-Stecker D)</text>
-<polyline points="230,568 290,568" fill="none" stroke="#111" stroke-width="2"/>
-<text x="296" y="572" font-size="12" text-anchor="start" fill="#222" font-weight="400">Masse (Strom-Stecker B)</text>
+<polyline points="230,548 290,548" fill="none" stroke="#d32f2f" stroke-width="2"/>
+<text x="298" y="553" font-size="12" text-anchor="start" fill="#222" font-weight="400">12 V + Masse vom Fahrzeug</text>
 <rect x="40" y="586" width="190" height="40" rx="5" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="50" y="604" font-size="13" text-anchor="start" fill="#222" font-weight="600">EJ22-Motorsteuergerät</text>
 <text x="50" y="620" font-size="11" text-anchor="start" fill="#555" font-weight="400">Tempo-Eingang</text>
 <polyline points="230,606 470,606" fill="none" stroke="#666" stroke-width="2"/>
-<text x="250" y="601" font-size="12" text-anchor="start" fill="#222" font-weight="400">12-pol 11 ← A2 über NPN (Tempo neu)</text>
+<text x="250" y="601" font-size="12" text-anchor="start" fill="#222" font-weight="400">12-pol 11 ← A2 direkt (Tempo neu)</text>
 <text x="40" y="660" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">Taster/Kupplung schalten gegen Masse (Kabelbaum), interner Pullup.</text>
 <text x="40" y="646" font-size="11" text-anchor="start" fill="#555" font-weight="400" font-style="italic">* Blinker: 12 V der Lampe über Anpassung auf 5 V (HIGH = an).</text>
 <rect x="470" y="110" width="560" height="620" rx="8" fill="#eef4fb" stroke="#1565c0" stroke-width="3"/>
@@ -117,7 +115,7 @@
 <circle cx="500" cy="508" r="3.5" fill="#222"/>
 <text x="508" y="512" font-size="12" text-anchor="start" fill="#222" font-weight="400">Vin  7,5 V</text>
 <circle cx="500" cy="529" r="3.5" fill="#222"/>
-<text x="508" y="533" font-size="12" text-anchor="start" fill="#222" font-weight="400">5V  → Module, Hall</text>
+<text x="508" y="533" font-size="12" text-anchor="start" fill="#222" font-weight="400">5V  → Module, Taster</text>
 <circle cx="500" cy="550" r="3.5" fill="#222"/>
 <text x="508" y="554" font-size="12" text-anchor="start" fill="#222" font-weight="400">GND  Masse</text>
 <circle cx="500" cy="571" r="3.5" fill="#222"/>
@@ -164,11 +162,11 @@
 <text x="490" y="648" font-size="13" text-anchor="start" fill="#222" font-weight="700">Stecker:</text>
 <text x="490" y="668" font-size="12" text-anchor="start" fill="#222" font-weight="400">12-pol Bedienung (Taster, Kupplung, Blinker, Hall-Signal)</text>
 <text x="490" y="686" font-size="12" text-anchor="start" fill="#222" font-weight="400">4-pol CAN: 1 CAN0-H · 2 CAN0-L · 3 CAN1-L · 4 CAN1-H</text>
-<text x="490" y="704" font-size="12" text-anchor="start" fill="#222" font-weight="400">4-pol Strom: A +12 V Dauer · B Masse · C +12 V Zündung · D +5 V Hall</text>
+<text x="490" y="704" font-size="12" text-anchor="start" fill="#222" font-weight="400">4-pol Strom: 1 +12 V Dauer · 2 +5 V Taster · 3 Masse · 4 +12 V Zündung</text>
 <rect x="20" y="700" width="430" height="150" rx="8" fill="#fff5f5" stroke="#d32f2f" stroke-width="2"/>
 <text x="30" y="722" font-size="15" font-weight="700" fill="#111">Stromversorgung</text>
-<text x="32" y="748" font-size="12" text-anchor="start" fill="#222" font-weight="400">Batterie +12 V Dauer → MAIN Pin A → Harness 12VIN (3X)</text>
-<text x="32" y="768" font-size="12" text-anchor="start" fill="#222" font-weight="400">Zündung +12 V → MAIN Pin C → LM2596 → Vin, Harness IGN</text>
+<text x="32" y="748" font-size="12" text-anchor="start" fill="#222" font-weight="400">Batterie +12 V Dauer → MAIN Pin 1 → Harness 12VIN (3X)</text>
+<text x="32" y="768" font-size="12" text-anchor="start" fill="#222" font-weight="400">Zündung +12 V → MAIN Pin 4 → LM2596 → Vin, Harness IGN</text>
 <text x="32" y="788" font-size="12" text-anchor="start" fill="#222" font-weight="400">Zündung +12 V → GAS/BRAKE BUS-Pin 1 → Vin (Sicherung 1 A)</text>
 <text x="32" y="808" font-size="12" text-anchor="start" fill="#222" font-weight="400">+12 V Leistung → GAS/BRAKE LEISTUNG-Pin 1 (Sicherung 10–15 A)</text>
 <text x="32" y="828" font-size="12" text-anchor="start" fill="#222" font-weight="400">Masse → alle ECUs (BUS-Pin 2, LEISTUNG-Pin 2)</text>
