@@ -37,6 +37,13 @@ def get_long_tune(CP, params):
   if CP.flags & ToyotaFlags.TSS2:
     kiBP = [2., 5.]
     kiV = [0.5, 0.25]
+  elif CP.carFingerprint == CAR.TOYOTA_COROLLA:
+    # VW T3 retrofit: the GAS-ECU turns the accel request directly into a throttle position,
+    # without its own control loop. The stock Corolla gains are made for a Toyota PCM and made
+    # the T3 swing between gas and brake. Much softer integral, it only has to find the throttle
+    # needed to hold the speed.
+    kiBP = [0., 5., 35.]
+    kiV = [0.8, 0.6, 0.4]
   else:
     kiBP = [0., 5., 35.]
     kiV = [3.6, 2.4, 1.5]
@@ -60,6 +67,7 @@ class CarController(CarControllerBase):
 
     # *** start long control state ***
     self.long_pid = get_long_tune(self.CP, self.params)
+    self.t3_retrofit = self.CP.carFingerprint == CAR.TOYOTA_COROLLA  # VW T3 retrofit (see README.md)
     self.aego = FirstOrderFilter(0.0, 0.25, DT_CTRL * 3)
     self.pitch = FirstOrderFilter(0, 0.5, DT_CTRL)
     self.pitch_hp = HighPassFilter(0.0, 0.25, 1.5, DT_CTRL)
@@ -210,6 +218,8 @@ class CarController(CarControllerBase):
           a_ego_blended = float(np.interp(CS.out.vEgo, [1.0, 2.0], [CS.gvc, CS.out.aEgo]))
         else:
           a_ego_blended = CS.out.aEgo
+        if self.t3_retrofit:
+          a_ego_blended = CS.out.aEgo  # no GVC sensor in the T3
 
         # wind down integral when approaching target for step changes and smooth ramps to reduce overshoot
         prev_aego = self.aego.x
@@ -218,6 +228,11 @@ class CarController(CarControllerBase):
 
         future_t = float(np.interp(CS.out.vEgo, [2., 5.], [0.25, 0.5]))
         a_ego_future = a_ego_blended + j_ego * future_t
+
+        if self.t3_retrofit:
+          # VW T3 retrofit: the T3 has no GVC sensor and its speed comes from a Hall sensor.
+          # Use the smoothed acceleration and no jerk prediction, the jerk of a noisy speed is only noise.
+          a_ego_future = self.aego.x
 
         if CC.longActive:
           # constantly slowly unwind integral to recover from large temporary errors

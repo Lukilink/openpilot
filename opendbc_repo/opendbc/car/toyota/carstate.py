@@ -184,7 +184,9 @@ class CarState(CarStateBase):
       ret.leftBlindspot = (cp.vl["BSM"]["L_ADJACENT"] == 1) or (cp.vl["BSM"]["L_APPROACHING"] == 1)
       ret.rightBlindspot = (cp.vl["BSM"]["R_ADJACENT"] == 1) or (cp.vl["BSM"]["R_APPROACHING"] == 1)
 
-    if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V:
+    # VW T3 retrofit: there is no Toyota camera. Reading LKAS_HUD would add a message to the camera bus
+    # parser, and the almost empty bus 2 then times out every few seconds ("CAN Bus Disconnected").
+    if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V and not self.t3_retrofit:
       self.lkas_hud = copy.copy(cp_cam.vl["LKAS_HUD"])
 
     if not (self.CP.flags & ToyotaFlags.UNSUPPORTED_DSU):

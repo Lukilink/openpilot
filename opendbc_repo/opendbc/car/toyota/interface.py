@@ -89,15 +89,12 @@ class CarInterface(CarInterfaceBase):
       stop_and_go = True
 
       ret.wheelbase = 2.455
-      ret.steerRatio = 14.
+      ret.steerRatio = 14.  # start value only, openpilot learns the real ratio while driving
 
-      # steering PID from the old fork instead of the Corolla torque tune
-      ret.lateralTuning.init('pid')
-      ret.lateralTuning.pid.kpBP = [0.]
-      ret.lateralTuning.pid.kiBP = [0.]
-      ret.lateralTuning.pid.kpV = [0.7]
-      ret.lateralTuning.pid.kiV = [0.01]
-      ret.lateralTuning.pid.kf = 0.00007818594
+      # Torque control with the Corolla start values (set above by configure_torque_tune).
+      # openpilot learns lateral accel factor and friction of the T3 while driving (torqued),
+      # but only from samples where the driver does not steer.
+      # (Until 04.12.2026 the T3 used the fixed steering PID of the old fork.)
 
     ret.centerToFront = ret.wheelbase * 0.44
 

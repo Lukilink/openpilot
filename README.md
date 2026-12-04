@@ -169,15 +169,19 @@ Nur 5 Dateien. Jede Änderung ist im Code mit `VW T3 retrofit` markiert.
 2. **`opendbc_repo/opendbc/car/toyota/interface.py`**
    - openpilot regelt **Gas und Bremse** selbst. Beim echten Corolla 2017 macht das openpilot heute nicht mehr, darum diese Zeile.
    - **Stop-and-Go** an: Die Bremse hält den T3 im Stand.
-   - Werte vom T3 aus dem alten Fork `084_OLD_CAR`: Radstand **2,455 m**, Lenkübersetzung **14**, Lenk-Regler **PID** mit kp 0,7 / ki 0,01 / kf 0,00007818594.
+   - Radstand **2,455 m** (aus dem alten Fork `084_OLD_CAR`). Lenkübersetzung **14** ist nur der Startwert, openpilot lernt die echte beim Fahren.
+   - Lenk-Regler: **Torque-Regler mit Selbstlernen** (Startwerte vom Corolla). openpilot lernt beim Fahren, wie stark der T3 auf Lenkmoment reagiert, aber nur, solange der Fahrer nicht mitlenkt. Bis 04.12.2026 war hier der feste PID-Regler aus dem alten Fork.
 
 3. **`opendbc_repo/opendbc/car/toyota/carstate.py`**
    - Der Lenkwinkelsensor ist **kopfüber** eingebaut und 23° verdreht. Der Winkel wird deshalb umgedreht: `-(Winkel + 23)` (wie im alten Fork). Auch die Lenkgeschwindigkeit wird umgedreht.
    - Der **Fahrstil-Taster** (Taster 4 an der MAIN-ECU) kommt über ein freies Bit (`LIGHT_STALK → AUTO_HIGH_BEAM`).
+   - Der **Kamera-Bus (Bus 2)** wird nicht gelesen. Im T3 ist er fast leer, und openpilot meldete sonst alle paar Sekunden „CAN Bus Disconnected“.
 
 4. **`opendbc_repo/opendbc/car/toyota/radar_interface.py`** – Wenn das Radar „nicht bereit“ meldet, blockiert openpilot nicht, sondern fährt nur mit der Kamera.
 
-5. **`openpilot/selfdrive/controls/controlsd.py`** – Die Lenkübersetzung bleibt fest bei 14 (wie im alten Fork), denn der Lenk-Regler wurde dafür eingestellt. Zum Ausprobieren der gelernten Übersetzung: diese 2 Zeilen löschen.
+5. **`opendbc_repo/opendbc/car/toyota/carcontroller.py`** – Der Gas-Regler im Toyota-Code ist für den T3 viel sanfter (ki 0,8/0,6/0,4 statt 3,6/2,4/1,5) und rechnet ohne Ruck-Vorhersage. Die GAS-ECU setzt die Anforderung direkt in eine Drosselklappen-Stellung um; mit den Corolla-Werten pendelten Gas und Bremse.
+
+6. **`openpilot/selfdrive/controls/controlsd.py`** – unverändert. (Bis 04.12.2026 war hier die Lenkübersetzung fest auf 14.)
 
 **Bewusst nicht übernommen** aus `084_OLD_CAR`: abgeschaltete panda-Sicherheit (`allOutput`), „CAN immer gültig“, comma pedal (gibt es nicht mehr), eigenes Auto `OLD_CAR`. Die Sicherheitsprüfungen von openpilot und panda bleiben voll an.
 
