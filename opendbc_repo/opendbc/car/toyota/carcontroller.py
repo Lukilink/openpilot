@@ -1,3 +1,4 @@
+import json
 import math
 import numpy as np
 from opendbc.car import Bus, make_tester_present_msg, rate_limit, structs, ACCELERATION_DUE_TO_GRAVITY, DT_CTRL
@@ -24,6 +25,41 @@ ACCEL_PID_UNWIND = 0.03 * DT_CTRL * 3  # m/s^2 / frame
 
 MAX_PITCH_COMPENSATION = 1.5  # m/s^2
 
+# VW T3 retrofit: long tune. Values can be overridden on the device with /data/t3_tune.json
+# (same keys, read when openpilot starts), so tuning needs no new commit.
+#  ki_bp / ki_v:        integral gain over speed (m/s)
+#  ff_bp_kmh / ff_v:    "Grundgas" in m/s^2 that is added to the request to hold the speed
+#                       against drag and rolling resistance. Without it the integrator had to
+#                       build up +0.2..0.3 at every speed and the slow gas on/off swing came from that.
+#                       Measured on the 05.12. drive (tools/t3_long_report.py), about 80 % used.
+T3_TUNE_FILE = '/data/t3_tune.json'
+T3_TUNE_DEFAULT = {
+  'ki_bp': [0., 5., 35.],
+  'ki_v': [0.8, 0.5, 0.3],
+  'ff_bp_kmh': [0., 15., 30., 65., 85., 105., 125.],
+  'ff_v': [0., 0.10, 0.15, 0.12, 0.16, 0.22, 0.25],
+}
+
+
+def get_t3_tune():
+  tune = {k: list(v) for k, v in T3_TUNE_DEFAULT.items()}
+  try:
+    with open(T3_TUNE_FILE) as f:
+      user = json.load(f)
+    for bp, v in (('ki_bp', 'ki_v'), ('ff_bp_kmh', 'ff_v')):
+      if bp in user and v in user:
+        if len(user[bp]) != len(user[v]) or len(user[bp]) == 0 or list(user[bp]) != sorted(user[bp]):
+          raise ValueError(f'{bp}/{v}: same length, sorted')
+        tune[bp] = [float(x) for x in user[bp]]
+        tune[v] = [float(x) for x in user[v]]
+    carlog.warning(f'T3 tune from {T3_TUNE_FILE}: {tune}')
+  except FileNotFoundError:
+    pass
+  except Exception as e:
+    carlog.error(f'T3 tune file ignored ({e}), using defaults')
+    tune = {k: list(v) for k, v in T3_TUNE_DEFAULT.items()}
+  return tune
+
 # LKA limits
 # EPS faults if you apply torque while the steering rate is above 100 deg/s for too long
 MAX_STEER_RATE = 100  # deg/s
@@ -42,8 +78,9 @@ def get_long_tune(CP, params):
     # without its own control loop. The stock Corolla gains are made for a Toyota PCM and made
     # the T3 swing between gas and brake. Much softer integral, it only has to find the throttle
     # needed to hold the speed.
-    kiBP = [0., 5., 35.]
-    kiV = [0.8, 0.6, 0.4]
+    tune = get_t3_tune()
+    kiBP = tune['ki_bp']
+    kiV = tune['ki_v']
   else:
     kiBP = [0., 5., 35.]
     kiV = [3.6, 2.4, 1.5]
@@ -68,6 +105,7 @@ class CarController(CarControllerBase):
     # *** start long control state ***
     self.long_pid = get_long_tune(self.CP, self.params)
     self.t3_retrofit = self.CP.carFingerprint == CAR.TOYOTA_COROLLA  # VW T3 retrofit (see README.md)
+    self.t3_tune = get_t3_tune() if self.t3_retrofit else None
     self.aego = FirstOrderFilter(0.0, 0.25, DT_CTRL * 3)
     self.pitch = FirstOrderFilter(0, 0.5, DT_CTRL)
     self.pitch_hp = HighPassFilter(0.0, 0.25, 1.5, DT_CTRL)
@@ -247,9 +285,15 @@ class CarController(CarControllerBase):
                                                -MAX_PITCH_COMPENSATION, MAX_PITCH_COMPENSATION))
             pcm_accel_cmd += pitch_compensation
 
+          feedforward = pcm_accel_cmd
+          if self.t3_retrofit and not stopping:
+            # "Grundgas" to hold the speed. Faded out for braking requests so braking stays as strong as requested.
+            ff_hold = float(np.interp(CS.out.vEgo * 3.6, self.t3_tune['ff_bp_kmh'], self.t3_tune['ff_v']))
+            feedforward += ff_hold * float(np.interp(actuators.accel, [-0.5, 0.], [0., 1.]))
+
           pcm_accel_cmd = self.long_pid.update(error_future,
                                                speed=CS.out.vEgo,
-                                               feedforward=pcm_accel_cmd,
+                                               feedforward=feedforward,
                                                freeze_integrator=actuators.longControlState != LongCtrlState.pid)
         else:
           self.long_pid.reset()

@@ -41,7 +41,8 @@ Die Arduino-Programme liegen getrennt im Projektordner (`ECU/MAIN_KOMBI`, `ECU/G
 
 - Taster 1 schaltet openpilot **nur aus, nie ein**.
 - **Einschalten** geht ab **15 km/h** (`MIN_EINSCHALT_KMH` in der MAIN-ECU). Der kleinste Set-Speed ist **15 km/h** (`SET_SPEED_MIN_KMH`).
-- openpilot geht aus bei: Taster 1, Bremse, Kupplung, Fehler einer ECU.
+- openpilot geht aus bei: Taster 1, Bremse, Fehler einer ECU, Kupplung unter 10 km/h.
+- **Kupplung** über 10 km/h pausiert nur Gas/Bremse (zum Schalten), die Lenkung bleibt an. Kupplung los → openpilot gibt wieder Gas.
 - **Gas geben** pausiert nur Gas/Bremse von openpilot. Die Lenkung bleibt an.
 - **Fahrstil** (Taster 4): entspannt, normal oder sportlich („Driving Personality“). Bestimmt vor allem den Abstand zum Vordermann und wie zügig beschleunigt wird. Der 3X zeigt den neuen Stil kurz als Meldung an. Dauerhaft sichtbar unter *Einstellungen → Toggles → Driving Personality*.
 - Nach dem Start meldet die Lenkung ca. 10 Sekunden „LKAS Fault“. Das ist normal und verschwindet von selbst.
@@ -161,7 +162,7 @@ Deutsch DT (wasserdicht), Kabel FLRY-B. Wer Spannung liefert, bekommt Buchsen. L
 **Diagnose:** Jede ECU sendet ihren Zustand mit 10 Hz: MAIN 0x5F0 + 0x5F4 (Bus 0) und 0x5F3 (Bus 1), GAS 0x5F1 + 0x5F5, BRAKE 0x5F2 + 0x5F6. Die Nachrichten landen im Log des 3X. Ein Live-Monitor dafür liegt im Projektordner (`tools/t3_monitor.sh`, läuft per SSH auf dem 3X).
 
 ## Was in diesem Fork geändert ist
-Nur 5 Dateien. Jede Änderung ist im Code mit `VW T3 retrofit` markiert.
+Nur wenige Dateien. Jede Änderung ist im Code mit `VW T3 retrofit` markiert.
 
 1. **`launch_env.sh`** – openpilot startet immer als Corolla 2017
    (`FINGERPRINT="TOYOTA_COROLLA"`). Grund: Im T3 gibt es keine Toyota-Motorsteuerung, die sich bei openpilot melden könnte.
@@ -179,7 +180,16 @@ Nur 5 Dateien. Jede Änderung ist im Code mit `VW T3 retrofit` markiert.
 
 4. **`opendbc_repo/opendbc/car/toyota/radar_interface.py`** – Wenn das Radar „nicht bereit“ meldet, blockiert openpilot nicht, sondern fährt nur mit der Kamera.
 
-5. **`opendbc_repo/opendbc/car/toyota/carcontroller.py`** – Der Gas-Regler im Toyota-Code ist für den T3 viel sanfter (ki 0,8/0,6/0,4 statt 3,6/2,4/1,5) und rechnet ohne Ruck-Vorhersage. Die GAS-ECU setzt die Anforderung direkt in eine Drosselklappen-Stellung um; mit den Corolla-Werten pendelten Gas und Bremse.
+5. **`opendbc_repo/opendbc/car/toyota/carcontroller.py`** – Gas-Regler für den T3:
+   - viel sanfterer Integralanteil (ki 0,8/0,5/0,3 statt 3,6/2,4/1,5), ohne Ruck-Vorhersage. Die GAS-ECU setzt die Anforderung direkt in eine Drosselklappen-Stellung um; mit den Corolla-Werten pendelten Gas und Bremse.
+   - **Grundgas** (Feedforward): je nach Tempo wird ein fester Wert (ca. 0,1–0,25 m/s²) dazugerechnet, der das Tempo gegen Luft- und Rollwiderstand hält. Vorher musste der Integralanteil das jedes Mal erst aufbauen, das Gas ging dabei langsam an und aus. Bei Bremsanforderung wird das Grundgas ausgeblendet.
+   - Die Werte stehen in `T3_TUNE_DEFAULT` und lassen sich am 3X ohne Commit mit **`/data/t3_tune.json`** überschreiben (gelesen beim Start von openpilot).
+
+7. **`tools/t3_long_report.py`** – Auswertung „Tempo halten“ nach einer Fahrt, läuft auf dem 3X:
+   ```bash
+   cd /data/openpilot && /usr/local/venv/bin/python3 tools/t3_long_report.py
+   ```
+   Zeigt je Tempo das zum Halten nötige Gas, wie oft das Gas beim Cruisen an/aus geht, die Tempo-Schwankung und einen Vorschlag fürs Grundgas. Mit `--write` wird der Vorschlag nach `/data/t3_tune.json` geschrieben (wirkt nach Neustart).
 
 6. **`openpilot/selfdrive/controls/controlsd.py`** – unverändert. (Bis 04.12.2026 war hier die Lenkübersetzung fest auf 14.)
 
