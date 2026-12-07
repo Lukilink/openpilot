@@ -89,7 +89,10 @@ class CarInterface(CarInterfaceBase):
       stop_and_go = True
 
       ret.wheelbase = 2.455
-      ret.steerRatio = 14.  # start value only, openpilot learns the real ratio while driving
+      # Start value only, openpilot (paramsd) keeps learning the real ratio while driving.
+      # The T3 learned ~24 (06.12.2026). With 14 a reset of the learned values led to
+      # 'paramsd Temporary Error' in curves until it had learned up again (07.12.2026).
+      ret.steerRatio = 24.
 
       # Torque control with the Corolla start values (set above by configure_torque_tune).
       # openpilot learns lateral accel factor and friction of the T3 while driving (torqued),
