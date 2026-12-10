@@ -32,12 +32,22 @@ MAX_PITCH_COMPENSATION = 1.5  # m/s^2
 #                       against drag and rolling resistance. Without it the integrator had to
 #                       build up +0.2..0.3 at every speed and the slow gas on/off swing came from that.
 #                       Measured on the 05.12. drive (tools/t3_long_report.py), about 80 % used.
+#  grade_ff:            share of the uphill grade (g * sin(pitch)) that is added as feedforward.
+#                       Before 10.12. the integrator had to build up the hill alone (+0.5..0.9 at 5..8 %).
+#                       At the crest it was still up and the T3 shot from 80 to 109 km/h onto the truck
+#                       in front, then braked hard (drive 10.12.2026, 19:12-19:16). Uphill only: downhill
+#                       the engine brake does most of it, a negative feedforward would start the brake early.
+#  i_max / i_min:       limits of the integrator in m/s^2. With the grade in the feedforward it only has to
+#                       correct small errors, so it can't wind up into a long overshoot any more.
 T3_TUNE_FILE = '/data/t3_tune.json'
 T3_TUNE_DEFAULT = {
   'ki_bp': [0., 5., 35.],
   'ki_v': [0.8, 0.5, 0.3],
   'ff_bp_kmh': [0., 15., 30., 65., 85., 105., 125.],
   'ff_v': [0., 0.10, 0.15, 0.12, 0.16, 0.22, 0.25],
+  'grade_ff': [1.0],
+  'i_max': [0.4],
+  'i_min': [-1.0],
 }
 
 
@@ -52,6 +62,12 @@ def get_t3_tune():
           raise ValueError(f'{bp}/{v}: same length, sorted')
         tune[bp] = [float(x) for x in user[bp]]
         tune[v] = [float(x) for x in user[v]]
+    for k, lo, hi in (('grade_ff', 0., 1.5), ('i_max', 0., 1.5), ('i_min', -3.5, 0.)):
+      if k in user:
+        x = float(user[k][0] if isinstance(user[k], list) else user[k])
+        if not lo <= x <= hi:
+          raise ValueError(f'{k}: {lo}..{hi}')
+        tune[k] = [x]
     carlog.warning(f'T3 tune from {T3_TUNE_FILE}: {tune}')
   except FileNotFoundError:
     pass
@@ -289,12 +305,18 @@ class CarController(CarControllerBase):
           if self.t3_retrofit and not stopping:
             # "Grundgas" to hold the speed. Faded out for braking requests so braking stays as strong as requested.
             ff_hold = float(np.interp(CS.out.vEgo * 3.6, self.t3_tune['ff_bp_kmh'], self.t3_tune['ff_v']))
-            feedforward += ff_hold * float(np.interp(actuators.accel, [-0.5, 0.], [0., 1.]))
+            # Uphill grade. Same fade-out, so a braking request is never weakened by it.
+            grade = math.sin(max(self.pitch.x, 0.)) * ACCELERATION_DUE_TO_GRAVITY * self.t3_tune['grade_ff'][0]
+            feedforward += (ff_hold + grade) * float(np.interp(actuators.accel, [-0.5, 0.], [0., 1.]))
 
           pcm_accel_cmd = self.long_pid.update(error_future,
                                                speed=CS.out.vEgo,
                                                feedforward=feedforward,
                                                freeze_integrator=actuators.longControlState != LongCtrlState.pid)
+          if self.t3_retrofit:
+            # anti windup: limit the integrator (see T3_TUNE_DEFAULT), output = feedforward + integrator
+            self.long_pid.i = float(np.clip(self.long_pid.i, self.t3_tune['i_min'][0], self.t3_tune['i_max'][0]))
+            pcm_accel_cmd = self.long_pid.i + self.long_pid.f
         else:
           self.long_pid.reset()
 
