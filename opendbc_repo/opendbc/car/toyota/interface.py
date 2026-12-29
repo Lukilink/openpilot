@@ -81,6 +81,24 @@ class CarInterface(CarInterfaceBase):
       # TODO: Some of these platforms are not advertised to have full range ACC, do they really all have sng?
       stop_and_go = True
 
+    # *** VW T3 retrofit (see README.md) ***
+    # The T3 is always fingerprinted as TOYOTA_COROLLA (FINGERPRINT in launch_env.sh).
+    # Vehicle values and lateral tuning are taken over from the old fork (branch 084_OLD_CAR).
+    if candidate == CAR.TOYOTA_COROLLA:
+      # the brake actuator holds the T3 at standstill, the MAIN-ECU decides when cruise can be engaged
+      stop_and_go = True
+
+      ret.wheelbase = 2.455
+      # Start value only, openpilot (paramsd) keeps learning the real ratio while driving.
+      # The T3 learned ~24 (06.12.2026). With 14 a reset of the learned values led to
+      # 'paramsd Temporary Error' in curves until it had learned up again (07.12.2026).
+      ret.steerRatio = 24.
+
+      # Torque control with the Corolla start values (set above by configure_torque_tune).
+      # openpilot learns lateral accel factor and friction of the T3 while driving (torqued),
+      # but only from samples where the driver does not steer.
+      # (Until 04.12.2026 the T3 used the fixed steering PID of the old fork.)
+
     ret.centerToFront = ret.wheelbase * 0.44
 
     # TODO: Some TSS-P platforms have BSM, but are flipped based on region or driving direction.
@@ -101,9 +119,12 @@ class CarInterface(CarInterfaceBase):
     #  - TSS2 cars with camera sending ACC_CONTROL where we can block it
     # openpilot longitudinal behind alpha long toggle:
     #  - TSS2 radar ACC cars (disables radar)
+    # VW T3 retrofit:
+    #  - the T3 has no DSU and no stock ACC, the GAS-ECU and BRAKE-ECU follow ACC_CONTROL from openpilot
 
     ret.openpilotLongitudinalControl = ((bool(ret.flags & ToyotaFlags.TSS2) and not (ret.flags & ToyotaFlags.RADAR_ACC)) or
-                                        bool(ret.flags & ToyotaFlags.DISABLE_RADAR.value))
+                                        bool(ret.flags & ToyotaFlags.DISABLE_RADAR.value) or
+                                        candidate == CAR.TOYOTA_COROLLA)
 
     ret.autoResumeSng = ret.openpilotLongitudinalControl
 

@@ -1,3 +1,4 @@
+import json
 import math
 import numpy as np
 from opendbc.car import Bus, make_tester_present_msg, rate_limit, structs, ACCELERATION_DUE_TO_GRAVITY, DT_CTRL
@@ -24,6 +25,57 @@ ACCEL_PID_UNWIND = 0.03 * DT_CTRL * 3  # m/s^2 / frame
 
 MAX_PITCH_COMPENSATION = 1.5  # m/s^2
 
+# VW T3 retrofit: long tune. Values can be overridden on the device with /data/t3_tune.json
+# (same keys, read when openpilot starts), so tuning needs no new commit.
+#  ki_bp / ki_v:        integral gain over speed (m/s)
+#  ff_bp_kmh / ff_v:    "Grundgas" in m/s^2 that is added to the request to hold the speed
+#                       against drag and rolling resistance. Without it the integrator had to
+#                       build up +0.2..0.3 at every speed and the slow gas on/off swing came from that.
+#                       Measured on the 05.12. drive (tools/t3_long_report.py), about 80 % used.
+#  grade_ff:            share of the uphill grade (g * sin(pitch)) that is added as feedforward.
+#                       Before 10.12. the integrator had to build up the hill alone (+0.5..0.9 at 5..8 %).
+#                       At the crest it was still up and the T3 shot from 80 to 109 km/h onto the truck
+#                       in front, then braked hard (drive 10.12.2026, 19:12-19:16). Uphill only: downhill
+#                       the engine brake does most of it, a negative feedforward would start the brake early.
+#  i_max / i_min:       limits of the integrator in m/s^2. With the grade in the feedforward it only has to
+#                       correct small errors, so it can't wind up into a long overshoot any more.
+T3_TUNE_FILE = '/data/t3_tune.json'
+T3_TUNE_DEFAULT = {
+  'ki_bp': [0., 5., 35.],
+  'ki_v': [0.8, 0.5, 0.3],
+  'ff_bp_kmh': [0., 15., 30., 65., 85., 105., 125.],
+  'ff_v': [0., 0.10, 0.15, 0.12, 0.16, 0.22, 0.25],
+  'grade_ff': [1.0],
+  'i_max': [0.4],
+  'i_min': [-1.0],
+}
+
+
+def get_t3_tune():
+  tune = {k: list(v) for k, v in T3_TUNE_DEFAULT.items()}
+  try:
+    with open(T3_TUNE_FILE) as f:
+      user = json.load(f)
+    for bp, v in (('ki_bp', 'ki_v'), ('ff_bp_kmh', 'ff_v')):
+      if bp in user and v in user:
+        if len(user[bp]) != len(user[v]) or len(user[bp]) == 0 or list(user[bp]) != sorted(user[bp]):
+          raise ValueError(f'{bp}/{v}: same length, sorted')
+        tune[bp] = [float(x) for x in user[bp]]
+        tune[v] = [float(x) for x in user[v]]
+    for k, lo, hi in (('grade_ff', 0., 1.5), ('i_max', 0., 1.5), ('i_min', -3.5, 0.)):
+      if k in user:
+        x = float(user[k][0] if isinstance(user[k], list) else user[k])
+        if not lo <= x <= hi:
+          raise ValueError(f'{k}: {lo}..{hi}')
+        tune[k] = [x]
+    carlog.warning(f'T3 tune from {T3_TUNE_FILE}: {tune}')
+  except FileNotFoundError:
+    pass
+  except Exception as e:
+    carlog.error(f'T3 tune file ignored ({e}), using defaults')
+    tune = {k: list(v) for k, v in T3_TUNE_DEFAULT.items()}
+  return tune
+
 # LKA limits
 # EPS faults if you apply torque while the steering rate is above 100 deg/s for too long
 MAX_STEER_RATE = 100  # deg/s
@@ -37,6 +89,14 @@ def get_long_tune(CP, params):
   if CP.flags & ToyotaFlags.TSS2:
     kiBP = [2., 5.]
     kiV = [0.5, 0.25]
+  elif CP.carFingerprint == CAR.TOYOTA_COROLLA:
+    # VW T3 retrofit: the GAS-ECU turns the accel request directly into a throttle position,
+    # without its own control loop. The stock Corolla gains are made for a Toyota PCM and made
+    # the T3 swing between gas and brake. Much softer integral, it only has to find the throttle
+    # needed to hold the speed.
+    tune = get_t3_tune()
+    kiBP = tune['ki_bp']
+    kiV = tune['ki_v']
   else:
     kiBP = [0., 5., 35.]
     kiV = [3.6, 2.4, 1.5]
@@ -60,6 +120,8 @@ class CarController(CarControllerBase):
 
     # *** start long control state ***
     self.long_pid = get_long_tune(self.CP, self.params)
+    self.t3_retrofit = self.CP.carFingerprint == CAR.TOYOTA_COROLLA  # VW T3 retrofit (see README.md)
+    self.t3_tune = get_t3_tune() if self.t3_retrofit else None
     self.aego = FirstOrderFilter(0.0, 0.25, DT_CTRL * 3)
     self.pitch = FirstOrderFilter(0, 0.5, DT_CTRL)
     self.pitch_hp = HighPassFilter(0.0, 0.25, 1.5, DT_CTRL)
@@ -210,6 +272,8 @@ class CarController(CarControllerBase):
           a_ego_blended = float(np.interp(CS.out.vEgo, [1.0, 2.0], [CS.gvc, CS.out.aEgo]))
         else:
           a_ego_blended = CS.out.aEgo
+        if self.t3_retrofit:
+          a_ego_blended = CS.out.aEgo  # no GVC sensor in the T3
 
         # wind down integral when approaching target for step changes and smooth ramps to reduce overshoot
         prev_aego = self.aego.x
@@ -218,6 +282,11 @@ class CarController(CarControllerBase):
 
         future_t = float(np.interp(CS.out.vEgo, [2., 5.], [0.25, 0.5]))
         a_ego_future = a_ego_blended + j_ego * future_t
+
+        if self.t3_retrofit:
+          # VW T3 retrofit: the T3 has no GVC sensor and its speed comes from a Hall sensor.
+          # Use the smoothed acceleration and no jerk prediction, the jerk of a noisy speed is only noise.
+          a_ego_future = self.aego.x
 
         if CC.longActive:
           # constantly slowly unwind integral to recover from large temporary errors
@@ -232,10 +301,22 @@ class CarController(CarControllerBase):
                                                -MAX_PITCH_COMPENSATION, MAX_PITCH_COMPENSATION))
             pcm_accel_cmd += pitch_compensation
 
+          feedforward = pcm_accel_cmd
+          if self.t3_retrofit and not stopping:
+            # "Grundgas" to hold the speed. Faded out for braking requests so braking stays as strong as requested.
+            ff_hold = float(np.interp(CS.out.vEgo * 3.6, self.t3_tune['ff_bp_kmh'], self.t3_tune['ff_v']))
+            # Uphill grade. Same fade-out, so a braking request is never weakened by it.
+            grade = math.sin(max(self.pitch.x, 0.)) * ACCELERATION_DUE_TO_GRAVITY * self.t3_tune['grade_ff'][0]
+            feedforward += (ff_hold + grade) * float(np.interp(actuators.accel, [-0.5, 0.], [0., 1.]))
+
           pcm_accel_cmd = self.long_pid.update(error_future,
                                                speed=CS.out.vEgo,
-                                               feedforward=pcm_accel_cmd,
+                                               feedforward=feedforward,
                                                freeze_integrator=actuators.longControlState != LongCtrlState.pid)
+          if self.t3_retrofit:
+            # anti windup: limit the integrator (see T3_TUNE_DEFAULT), output = feedforward + integrator
+            self.long_pid.i = float(np.clip(self.long_pid.i, self.t3_tune['i_min'][0], self.t3_tune['i_max'][0]))
+            pcm_accel_cmd = self.long_pid.i + self.long_pid.f
         else:
           self.long_pid.reset()
 
